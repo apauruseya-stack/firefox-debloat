@@ -22,6 +22,7 @@
 #   ./firefox-debloat.sh --preset NAME         apply a preset (quick, recommended, strict, keep-sync)
 #   ./firefox-debloat.sh --list-presets        list the presets and exit
 #   ./firefox-debloat.sh --preview             show what would change and write nothing
+#   ./firefox-debloat.sh --verify              check that the current setup matches config/ (exit 1 on drift)
 #
 # Requires: jq.
 # On the first run, the existing policies.json is saved as policies.json.debloat-orig. Every run
@@ -56,6 +57,8 @@ KEEP_SYNC=0
 REVERT=0
 PRESET=""
 PREVIEW=0
+VERIFY=0
+DRIFT=0
 
 usage() { awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; }
 
@@ -68,6 +71,7 @@ while (( $# )); do
     --keep-sync)          KEEP_SYNC=1 ;;
     --revert)             REVERT=1 ;;
     --preview)            PREVIEW=1 ;;
+    --verify)             PREVIEW=1; VERIFY=1 ;;
     --list-presets)       LIST_PRESETS=1 ;;
     --preset)
       PRESET="${2:-}"
@@ -291,6 +295,24 @@ block_pref_names() {
   sed -n "\\|^${MARK_BEGIN}\$|,\\|^${MARK_END}\$|p" "$1" | prefs_in
 }
 
+# name<TAB>normalized line for every pref on standard input, sorted by name.
+pref_map() {
+  local line name re='^[[:space:]]*user_pref\("([^"]+)"'
+  while IFS= read -r line; do
+    [[ $line =~ $re ]] || continue
+    name="${BASH_REMATCH[1]}"
+    line="${line#"${line%%[![:space:]]*}"}"
+    line="${line%"${line##*[![:space:]]}"}"
+    printf '%s\t%s\n' "$name" "$line"
+  done | sort
+}
+
+# Prefs currently inside the block of a user.js, as name<TAB>line.
+block_pref_values() {
+  [[ -f "$1" ]] || return 0
+  sed -n "\\|^${MARK_BEGIN}\$|,\\|^${MARK_END}\$|p" "$1" | pref_map
+}
+
 strip_block() {
   local f="$1"
   [[ -f "$f" ]] || return 0
@@ -415,26 +437,35 @@ preview_policies() {
   while IFS=$'\t' read -r name value; do
     cur="$(printf '%s' "$current" | jq -c --arg n "$name" 'if has($n) then .[$n] else null end')"
     if [[ "$cur" == "null" ]]; then status="add"; elif [[ "$cur" == "$value" ]]; then status="same"; else status="change"; fi
+    [[ "$status" == "same" ]] || DRIFT=$((DRIFT + 1))
     print_risk "$(risk_of "$name")"
     printf '  %-8s %-40s %s\n' "$status" "$name" "$(risk_title "$name")"
-  done < <(printf '%s\n' "$desired" | jq -r '.policies | to_entries[] | "\(.key)\t\(.value | tojson)"')
-  printf '\nNothing was written. Run without --preview to apply.\n'
+  done < <(printf '%s\n' "$desired" | jq -r '.policies | to_entries[] | "\(.key)\t\(.value | tojson)"' | tr -d '\r')
+  if (( ! VERIFY )); then printf '\nNothing was written. Run without --preview to apply.\n'; fi
 }
 
 # Shows what the user.js step would change, without writing anything.
 preview_user() {
-  local profiles p file added removed
+  local profiles p file added removed changed old new
   mapfile -t profiles < <(find_profiles)
   info "Preview: $(pref_names | wc -l) preferences in ${#profiles[@]} profile(s)"
+  new="$(userjs_block | pref_map)"
   for p in "${profiles[@]}"; do
     file="$p/user.js"
+    old="$(block_pref_values "$file")"
     added="$(comm -13 <(block_pref_names "$file" | sort -u) <(pref_names | sort -u))"
     removed="$(comm -23 <(block_pref_names "$file" | sort -u) <(pref_names | sort -u))"
+    changed=0
+    if [[ -n "$old" && -n "$new" ]]; then
+      changed="$(join -t $'\t' <(printf '%s\n' "$old") <(printf '%s\n' "$new") | awk -F'\t' '$2 != $3' | grep -c . || true)"
+    fi
+    DRIFT=$((DRIFT + $(printf '%s' "$added" | grep -c . || true) + $(printf '%s' "$removed" | grep -c . || true) + changed))
     printf '  \033[1;36m%s\033[0m\n' "$p"
     printf '    added:   %s preference(s)\n' "$(printf '%s' "$added" | grep -c . || true)"
     printf '    removed: %s preference(s)\n' "$(printf '%s' "$removed" | grep -c . || true)"
+    if (( changed > 0 )); then printf '    changed: %s preference(s)\n' "$changed"; fi
   done
-  printf '\nNothing was written. Run without --preview to apply.\n'
+  if (( ! VERIFY )); then printf '\nNothing was written. Run without --preview to apply.\n'; fi
 }
 
 apply_system() {
@@ -549,6 +580,8 @@ if [[ "${LIST_PRESETS:-0}" == "1" ]]; then
   exit 0
 fi
 
+if (( VERIFY && REVERT )); then die "Use --verify or --revert, not both."; fi
+
 resolve_preset
 
 if (( DO_USER )) && [[ $EUID -eq 0 ]]; then
@@ -562,6 +595,14 @@ if (( REVERT )); then
 elif (( PREVIEW )); then
   if (( DO_SYSTEM )); then preview_policies; fi
   if (( DO_USER )); then preview_user; fi
+  if (( VERIFY )); then
+    if (( DRIFT == 0 )); then
+      info "Verify: in sync. The profile and the policies match config/."
+    else
+      warn "Verify: $DRIFT difference(s) from config/. Run --preview to see them, or run without --verify to apply."
+      exit 1
+    fi
+  fi
 else
   if (( DO_SYSTEM )); then apply_system; fi
   if (( DO_USER )); then apply_user; fi

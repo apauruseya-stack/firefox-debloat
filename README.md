@@ -175,6 +175,9 @@ cd firefox-debloat
 # See what would change, without writing anything
 ./linux/firefox-debloat.sh --preview
 
+# Check that what is applied still matches config/ (exit code 1 on drift)
+./linux/firefox-debloat.sh --verify
+
 # Apply the debloat layer (asks for sudo when it writes policies.json)
 ./linux/firefox-debloat.sh
 #   --preset quick     a lighter profile

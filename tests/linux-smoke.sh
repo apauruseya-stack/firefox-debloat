@@ -12,6 +12,7 @@ FAILS=0
 pass() { printf 'ok   %s\n' "$*"; }
 fail() { printf 'FAIL %s\n' "$*"; FAILS=$((FAILS + 1)); }
 check() { local desc="$1"; shift; if "$@"; then pass "$desc"; else fail "$desc"; fi; }
+fails() { ! "$@"; }
 
 # Creates a clean environment: one profile in the classic path and another outside it, found via profiles.ini.
 setup() {
@@ -57,6 +58,11 @@ check 'account pref in the block' has_pref "$P1/user.js" identity.fxaccounts.ena
 check 'translation available by default' jqp '.policies.AIControls.Translations.Value == "available"'
 check 'no translation pref by default' lacks "$P1/user.js" browser.ai.control.translations
 check 'Locked false by default' jqp '.policies.FirefoxHome.Locked == false'
+check 'verify: no drift after apply' run --verify
+sed -i 's/browser.startup.page", 3/browser.startup.page", 0/' "$P1/user.js"
+check 'verify: detects a changed value' fails run --verify
+sed -i 's/browser.startup.page", 0/browser.startup.page", 3/' "$P1/user.js"
+check 'verify and revert are rejected' fails run --verify --revert
 teardown
 
 echo '# Snap profile'
