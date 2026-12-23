@@ -15,6 +15,8 @@ You can expect an acknowledgment within a few days.
 - Security features are deliberately left on: Safe Browsing, updates, Remote Settings, captive portal detection.
 - The merge script pins upstream commits and verifies checksums. If a checksum fails, the script aborts.
 - UAC / sudo is required only for writing `policies.json`; profile changes run as the regular user.
+- Extensions are Mozilla-signed XPIs installed from AMO (`latest.xpi`) and updated by Firefox itself. Enterprise policies cannot pin an extension hash; pinning would mean versioned install URLs plus separate update URLs, trading timely security updates for exact reproducibility. This project keeps AMO updates and instead removes redundant extensions.
+- Release assets are built from tagged commits and published with a `SHA256SUMS` file; the installers pin each asset's SHA-256 and abort on mismatch.
 
 ## Supported versions
 

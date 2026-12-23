@@ -184,6 +184,7 @@ macOS is not tested, but it should mostly work. Notes:
 - Enterprise policies live in `/Library/Application Support/Mozilla/policies/policies.json` (or the app bundle's `distribution/` folder), not `/etc/firefox/policies`. Use `-PolicyDir` / `FIREFOX_POLICY_DIR` to point at the right folder.
 - Profile location: `~/Library/Application Support/Firefox/Profiles/`.
 - The Bash merge script works the same way; profile discovery covers the standard path above.
+- The one-line installer and `windows\firefox-debloat.ps1` are Windows-only. On a Mac, use `linux/firefox-debloat.sh` (you need bash 4+; macOS ships bash 3.2) and set `FIREFOX_POLICY_DIR` to the policies folder above.
 
 If you try it on a Mac, please open an issue with what worked and what didn't.
 
