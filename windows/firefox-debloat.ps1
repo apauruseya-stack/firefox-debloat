@@ -55,6 +55,11 @@
     Asks a few questions first (preset, lock, translations, Sync, preview) and then runs with
     your answers.
 
+.PARAMETER Verify
+    Checks whether the profile and the policies already match config/ and writes nothing. Exits
+    with code 1 when something differs (a missing policy, a changed value, a pref missing from the
+    block). Use -Preview to see the details.
+
 .PARAMETER ListPresets
     Lists the available presets and exits.
 
@@ -95,6 +100,7 @@ param(
     [string]$Preset,
     [switch]$Preview,
     [switch]$Interactive,
+    [switch]$Verify,
     [switch]$ListPresets,
     [Parameter(DontShow)][string]$RegistryPath,
     [Parameter(DontShow)][string]$LogPath
@@ -102,6 +108,10 @@ param(
 
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
+
+# -Verify is a preview that reports a verdict (and an exit code) at the end.
+$script:Drift = 0
+if ($Verify) { $Preview = $true }
 
 $OnWindows = $env:OS -eq 'Windows_NT'
 $ConfigDir = Join-Path (Split-Path -Parent $PSScriptRoot) 'config'
@@ -590,6 +600,7 @@ function Invoke-UserApply {
     $userProfiles = @(Get-FirefoxProfile)
     if ($userProfiles.Count -eq 0) {
         Write-Warn 'No Firefox profile found. Open Firefox once and run again.'
+        if ($Verify) { $script:Drift++ }
         return
     }
     $running = Test-FirefoxRunning
@@ -846,33 +857,44 @@ function Show-PolicyPreview([string]$File, $Desired) {
                 }
             }
         }
+        if ($status -ne 'same') { $script:Drift++ }
         Write-RiskLabel (Get-RiskLabel $prop.Name)
         Write-Host ("  {0,-8}" -f $status) -NoNewline
         Write-Host ("{0,-40}" -f $prop.Name) -NoNewline
         Write-Host (Get-RiskTitle $prop.Name) -ForegroundColor DarkGray
     }
     Write-Host ''
-    Write-Host 'Nothing was written. Run without -Preview to apply.' -ForegroundColor DarkGray
+    if (-not $Verify) { Write-Host 'Nothing was written. Run without -Preview to apply.' -ForegroundColor DarkGray }
 }
 
 # Shows what the user.js step would change, without writing anything.
 function Show-UserPreview([string[]]$Profiles, [string[]]$Block) {
     $new = @(Get-PrefName $Block)
     Write-Step "Preview: $($new.Count) preferences in $($Profiles.Count) profile(s)"
+    $newMap = @{}
+    foreach ($line in $Block) {
+        if ($line -match $PrefPattern) { $newMap[$Matches[1]] = $line.Trim() }
+    }
     foreach ($p in $Profiles) {
         $file = Join-Path $p 'user.js'
-        $existing = @()
+        $existingMap = @{}
         if (Test-Path -LiteralPath $file) {
-            $existing = @(Get-PrefName @(Get-BlockLine (Read-TextLine $file).Lines))
+            foreach ($line in @(Get-BlockLine (Read-TextLine $file).Lines)) {
+                if ($line -match $PrefPattern) { $existingMap[$Matches[1]] = $line.Trim() }
+            }
         }
+        $existing = @($existingMap.Keys)
         $added = @($new | Where-Object { $existing -notcontains $_ })
         $removed = @($existing | Where-Object { $new -notcontains $_ })
+        $changed = @($new | Where-Object { $existingMap.ContainsKey($_) -and $existingMap[$_] -ne $newMap[$_] })
+        $script:Drift += $added.Count + $removed.Count + $changed.Count
         Write-Host "  $p" -ForegroundColor Cyan
         Write-Host "    added:   $($added.Count) preference(s)"
         Write-Host "    removed: $($removed.Count) preference(s)"
+        if ($changed.Count -gt 0) { Write-Host "    changed: $($changed.Count) preference(s)" }
     }
     Write-Host ''
-    Write-Host 'Nothing was written. Run without -Preview to apply.' -ForegroundColor DarkGray
+    if (-not $Verify) { Write-Host 'Nothing was written. Run without -Preview to apply.' -ForegroundColor DarkGray }
 }
 
 function Invoke-JsonApply([string]$Dir) {
@@ -1082,13 +1104,14 @@ function Show-RegistryPreview([string]$KeyPath, $Desired) {
             $want = ConvertTo-Json -InputObject $prop.Value -Depth 10 -Compress
             $status = if ($now -eq $want) { 'same' } else { 'change' }
         }
+        if ($status -ne 'same') { $script:Drift++ }
         Write-RiskLabel (Get-RiskLabel $prop.Name)
         Write-Host ("  {0,-8}" -f $status) -NoNewline
         Write-Host ("{0,-40}" -f $prop.Name) -NoNewline
         Write-Host (Get-RiskTitle $prop.Name) -ForegroundColor DarkGray
     }
     Write-Host ''
-    Write-Host 'Nothing was written. Run without -Preview to apply.' -ForegroundColor DarkGray
+    if (-not $Verify) { Write-Host 'Nothing was written. Run without -Preview to apply.' -ForegroundColor DarkGray }
 }
 
 function Invoke-RegistryApply([string]$KeyPath) {
@@ -1301,6 +1324,16 @@ function Invoke-InteractiveSetup {
     }
 }
 
+# Reports whether the profile and the policies already match config/.
+function Show-VerifyResult {
+    if ($script:Drift -eq 0) {
+        Write-Step 'Verify: in sync. The profile and the policies match config/.'
+        exit 0
+    }
+    Write-Warn "Verify: $($script:Drift) difference(s) from config/. Run -Preview to see them, or run without -Verify to apply."
+    exit 1
+}
+
 # ---------------------------------------------------------------------------------------------
 # main
 # ---------------------------------------------------------------------------------------------
@@ -1316,6 +1349,7 @@ if ($ListPresets) {
 
 try {
     if ($UserOnly -and $SystemOnly) { Exit-WithError 'Use -UserOnly or -SystemOnly, not both.' }
+    if ($Verify -and $Revert) { Exit-WithError 'Use -Verify or -Revert, not both.' }
     foreach ($f in @($ConfigPolicies, $ConfigUserJs)) {
         if (-not (Test-Path -LiteralPath $f -PathType Leaf)) { Exit-WithError "Config file not found: $f" }
     }
@@ -1333,6 +1367,7 @@ try {
         $BlockTranslations = $answers.BlockTranslations
         $KeepSync = $answers.KeepSync
         $Preview = $answers.Preview
+        if ($Verify) { $Preview = $true }
     }
 
     $doUser = -not $SystemOnly
@@ -1346,8 +1381,10 @@ try {
     } else {
         if ($doSystem) { Invoke-SystemStep }
         if ($doUser) { Invoke-UserApply }
-        Write-Step 'Done. Restart Firefox and check about:policies and about:config.'
+        if (-not $Verify) { Write-Step 'Done. Restart Firefox and check about:policies and about:config.' }
     }
 } catch {
     Exit-WithError "Unexpected error: $($_.Exception.Message) ($($_.InvocationInfo.PositionMessage))"
 }
+
+if ($Verify) { Show-VerifyResult }

@@ -116,6 +116,12 @@ try {
     Assert-True 'empty .debloat-orig sentinel' ((Test-Path "$Pol.debloat-orig") -and (Get-Item "$Pol.debloat-orig").Length -eq 0)
     Assert-True 'policies.json without BOM' ([IO.File]::ReadAllBytes($Pol)[0] -ne 0xEF)
     Assert-True 'block in the Profiles\ profile' ((Get-BlockCount (Join-Path $P1 'user.js')) -eq 1)
+$verifyProfile = Join-Path $P1 'user.js'
+Assert-True 'verify: no drift after apply' ((Invoke-Debloat @('-Verify', '-UserOnly')) -eq 0)
+$verifySaved = Read-File $verifyProfile
+Write-File $verifyProfile ($verifySaved -replace 'browser\.startup\.page", 3', 'browser.startup.page", 0')
+Assert-True 'verify: detects a changed value' ((Invoke-Debloat @('-Verify', '-UserOnly')) -eq 1)
+Write-File $verifyProfile $verifySaved
     Assert-True 'block in the profiles.ini profile (IsRelative=0)' ((Get-BlockCount (Join-Path $P2 'user.js')) -eq 1)
     Assert-True 'user.js without BOM' ([IO.File]::ReadAllBytes((Join-Path $P1 'user.js'))[0] -ne 0xEF)
     Assert-True 'DisableAccounts applied' ($j.policies.DisableAccounts -eq $true)
