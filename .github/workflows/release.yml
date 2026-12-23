@@ -18,7 +18,7 @@ jobs:
 
       - name: Lint and test
         run: |
-          shellcheck linux/*.sh tests/*.sh scripts/*.sh
+          shellcheck linux/*.sh tests/*.sh scripts/*.sh install/*.sh
           bash tests/linux-smoke.sh
           bash tests/check-readme.sh
 

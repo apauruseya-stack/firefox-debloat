@@ -158,6 +158,16 @@ Get-ChildItem -Recurse | Unblock-File
 
 ### 🐧 Linux
 
+**One-line install** (same pinned release as Windows, verified with `sha256sum`; needs `curl`, `sha256sum` and `unzip`):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/apauruseya-stack/firefox-debloat/main/install/install.sh | bash
+#   pass options to the Linux script:
+#   curl -fsSL https://raw.githubusercontent.com/apauruseya-stack/firefox-debloat/main/install/install.sh | bash -s -- --preset strict
+```
+
+**Or from the source:**
+
 ```bash
 git clone https://github.com/apauruseya-stack/firefox-debloat.git
 cd firefox-debloat
