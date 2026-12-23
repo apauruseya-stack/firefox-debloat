@@ -158,6 +158,16 @@ Get-ChildItem -Recurse | Unblock-File
 
 ### 🐧 Linux
 
+**One-line install** (same pinned release as Windows, verified with `sha256sum`; needs `curl`, `sha256sum` and `unzip`):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/apauruseya-stack/firefox-debloat/main/install/install.sh | bash
+#   pass options to the Linux script:
+#   curl -fsSL https://raw.githubusercontent.com/apauruseya-stack/firefox-debloat/main/install/install.sh | bash -s -- --preset strict
+```
+
+**Or from the source:**
+
 ```bash
 git clone https://github.com/apauruseya-stack/firefox-debloat.git
 cd firefox-debloat
@@ -487,6 +497,7 @@ Remove or comment out the two `privacy.resistFingerprinting*` lines in your over
 - 🧽 Arkenfox recommends running `prefsCleaner` after major Firefox updates to reset deprecated prefs.
 - 🔁 The debloat script is idempotent. Re-running it regenerates policies from the original plus `config/`.
 - 🔐 The one-line installer downloads a release asset and verifies its SHA-256 before running anything.
+- 📝 What changed between versions is in [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
@@ -638,6 +649,12 @@ Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) fi
 | This repo's original additions (merge script, overrides example, README) | Glue | AGPL-3.0, to stay compatible with the vendored code |
 
 If you redistribute, keep the licenses and attribution.
+
+<details>
+<summary><b>Why AGPL-3.0? (license FAQ)</b></summary>
+
+The vendored firefox-debloat code is AGPL-3.0, so the combined work stays AGPL-3.0. Arkenfox (MIT) and Betterfox are downloaded at install time, not redistributed here. Running the stack on your own machine asks nothing of you beyond keeping the notices. If you ship it, package it, or offer it as a service, keep the source and attribution available, in line with the license.
+</details>
 
 <br/>
 

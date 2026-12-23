@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions and ideas
+    url: https://github.com/apauruseya-stack/firefox-debloat/discussions
+    about: Ask a question or discuss an idea instead of opening an issue.
+  - name: Security problem
+    url: https://github.com/apauruseya-stack/firefox-debloat/blob/main/SECURITY.md
+    about: Report vulnerabilities privately, as described here.

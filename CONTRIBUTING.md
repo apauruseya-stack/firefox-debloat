@@ -18,6 +18,20 @@ Thanks for your interest. This is a personal toolkit shared as-is, but PRs are w
 3. Update the README if behavior changes. Run `tests/check-readme.sh` (Linux) to keep config documented.
 4. Open a PR with a clear description and, if applicable, screenshots.
 
+## Releasing
+
+1. Make sure `main` is green.
+2. Build the asset hash for the commit you are about to tag. `install/` is not part of the asset, so the hash does not depend on the pin you are about to change:
+   ```bash
+   git archive --format=zip --prefix=firefox-debloat/ -o /tmp/firefox-debloat-vX.Y.Z.zip HEAD -- \
+     .gitattributes .gitignore config linux overrides screenshots scripts windows \
+     README.md LICENSE CONTRIBUTING.md SECURITY.md
+   sha256sum /tmp/firefox-debloat-vX.Y.Z.zip
+   ```
+3. In `install/install.ps1`, set `$DefaultVersion`, and add the version to `$Releases` (with that hash) and to `$Assets` (`firefox-debloat-vX.Y.Z.zip`).
+4. Update `CHANGELOG.md`, commit, then tag and push: `git tag vX.Y.Z` and `git push origin vX.Y.Z`.
+5. The Release workflow (`.github/workflows/release.yml`) runs the tests, builds the asset, checks the pin, and publishes the release.
+
 ## Areas that need help
 
 - Scripting the Linux merge step further (already added; improvements welcome).
