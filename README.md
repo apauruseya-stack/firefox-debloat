@@ -341,6 +341,7 @@ How it compares with **stock Firefox** and **LibreWolf**:
 | Use a lighter profile | `-Preset quick` / `--preset quick` (see the presets below) |
 | See what a preset does | `-ListPresets` / `--list-presets` |
 | Check what would change, without writing | `-Preview` / `--preview` |
+| Check that an existing setup matches config/ (exit 1 on drift) | `-Verify` |
 | Keep Firefox Sync | `-KeepSync` / `--keep-sync` |
 | Stay signed in and keep history and tabs | Default with every preset except `strict` |
 | Clear cookies, history and form data on close | `-Preset strict` / `--preset strict` |
@@ -371,7 +372,7 @@ powershell -ExecutionPolicy Bypass -File .\windows\firefox-debloat.ps1 -Preset q
 
 ### Preview and risk labels
 
-`-Preview` shows what would change and writes nothing. It never asks for elevation.
+`-Preview` shows what would change and writes nothing. It never asks for elevation. `-Verify` runs the same read-only check but only prints a verdict and exits with code 1 when something differs, which is handy for scripts and scheduled checks.
 
 ```
 ==> Preview: policies at C:\Program Files\Mozilla Firefox\distribution\policies.json
