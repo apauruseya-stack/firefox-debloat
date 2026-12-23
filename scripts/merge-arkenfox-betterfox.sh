@@ -4,7 +4,7 @@
 # preserving any firefox-debloat managed block.
 #
 # Pinned upstream versions (update these deliberately, then refresh the checksums):
-ARKENFOX_COMMIT="fb56d7bb4ed07898c9d94ca7ecc89697dd88cc3c"
+ARKENFOX_COMMIT="06914fb7d2d4904f078995005b65745ec9861bfc"
 ARKENFOX_SHA256="e4ab33c6914899175cf7035e0e57a2d7f08ac887d8f957f1199e7e49bbe7e33e"
 BETTERFOX_COMMIT="067172a4b0dc90e78e5b8b94d9abfe6430c6a7be"
 BETTERFOX_SHA256="38a971c7b15225987baf26dd98b884bfb114531b4f6a8f2e0e281fb0352d5240"
