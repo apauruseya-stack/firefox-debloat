@@ -9,40 +9,67 @@ permissions:
   issues: write
   contents: read
 
+env:
+  ISSUE_TITLE: Upstream update available (Arkenfox/Betterfox)
+
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Compare pinned commits to upstream
+      - name: Compare pinned user.js to upstream
         id: compare
         run: |
           set -euo pipefail
-          pinned_ark=$(grep -oP 'ARKENFOX_COMMIT="\K[^"]+' scripts/merge-arkenfox-betterfox.sh)
-          pinned_bf=$(grep -oP 'BETTERFOX_COMMIT="\K[^"]+' scripts/merge-arkenfox-betterfox.sh)
-          latest_ark=$(curl -fsSL https://api.github.com/repos/arkenfox/user.js/commits/master | jq -r .sha)
-          latest_bf=$(curl -fsSL https://api.github.com/repos/yokoffing/Betterfox/commits/main | jq -r .sha)
-          echo "pinned_ark=$pinned_ark" >> $GITHUB_OUTPUT
-          echo "pinned_bf=$pinned_bf" >> $GITHUB_OUTPUT
-          echo "latest_ark=$latest_ark" >> $GITHUB_OUTPUT
-          echo "latest_bf=$latest_bf" >> $GITHUB_OUTPUT
-          if [[ "$pinned_ark" != "$latest_ark" || "$pinned_bf" != "$latest_bf" ]]; then
-            echo "update_available=true" >> $GITHUB_OUTPUT
+          pinned_ark_commit=$(grep -oP 'ARKENFOX_COMMIT="\K[^"]+' scripts/merge-arkenfox-betterfox.sh)
+          pinned_ark_sha=$(grep -oP 'ARKENFOX_SHA256="\K[^"]+' scripts/merge-arkenfox-betterfox.sh)
+          pinned_bf_commit=$(grep -oP 'BETTERFOX_COMMIT="\K[^"]+' scripts/merge-arkenfox-betterfox.sh)
+          pinned_bf_sha=$(grep -oP 'BETTERFOX_SHA256="\K[^"]+' scripts/merge-arkenfox-betterfox.sh)
+          latest_ark_commit=$(curl -fsSL https://api.github.com/repos/arkenfox/user.js/commits/master | jq -r .sha)
+          latest_bf_commit=$(curl -fsSL https://api.github.com/repos/yokoffing/Betterfox/commits/main | jq -r .sha)
+          latest_ark_sha=$(curl -fsSL "https://raw.githubusercontent.com/arkenfox/user.js/$latest_ark_commit/user.js" | sha256sum | cut -d' ' -f1)
+          latest_bf_sha=$(curl -fsSL "https://raw.githubusercontent.com/yokoffing/Betterfox/$latest_bf_commit/user.js" | sha256sum | cut -d' ' -f1)
+          {
+            echo "pinned_ark_commit=$pinned_ark_commit"
+            echo "pinned_ark_sha=$pinned_ark_sha"
+            echo "pinned_bf_commit=$pinned_bf_commit"
+            echo "pinned_bf_sha=$pinned_bf_sha"
+            echo "latest_ark_commit=$latest_ark_commit"
+            echo "latest_bf_commit=$latest_bf_commit"
+          } >> "$GITHUB_OUTPUT"
+          # Compare the user.js content, not the commit: commits touching other files are noise.
+          if [[ "$pinned_ark_sha" != "$latest_ark_sha" || "$pinned_bf_sha" != "$latest_bf_sha" ]]; then
+            echo "update_available=true" >> "$GITHUB_OUTPUT"
           else
-            echo "update_available=false" >> $GITHUB_OUTPUT
+            echo "update_available=false" >> "$GITHUB_OUTPUT"
           fi
-      - name: Open issue if an update is available
+      - name: Update the tracking issue
         if: steps.compare.outputs.update_available == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cat > /tmp/body.md <<'EOF'
-          Upstream versions changed. Review and update the pinned commits and checksums in
+          Upstream `user.js` content changed. Review and update the pinned commits and checksums in
           `scripts/merge-arkenfox-betterfox.sh` and `.ps1`.
 
-          - Arkenfox: `${{ steps.compare.outputs.pinned_ark }}` -> `${{ steps.compare.outputs.latest_ark }}`
-          - Betterfox: `${{ steps.compare.outputs.pinned_bf }}` -> `${{ steps.compare.outputs.latest_bf }}`
+          - Arkenfox: `${{ steps.compare.outputs.pinned_ark_commit }}` -> `${{ steps.compare.outputs.latest_ark_commit }}`
+          - Betterfox: `${{ steps.compare.outputs.pinned_bf_commit }}` -> `${{ steps.compare.outputs.latest_bf_commit }}`
 
           Download the new `user.js` files, recompute SHA-256, update both scripts, then run the tests.
           EOF
-          gh issue create --title "Upstream update available (Arkenfox/Betterfox)" --body-file /tmp/body.md || true
+          existing=$(gh issue list --state open --limit 100 --json number,title \
+            --jq '.[] | select(.title == env.ISSUE_TITLE) | .number' | head -n1)
+          if [[ -n "$existing" ]]; then
+            gh issue comment "$existing" --body-file /tmp/body.md
+          else
+            gh issue create --title "$ISSUE_TITLE" --body-file /tmp/body.md
+          fi
+      - name: Close the tracking issue when the pins are current
+        if: steps.compare.outputs.update_available == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue list --state open --limit 100 --json number,title \
+            --jq '.[] | select(.title == env.ISSUE_TITLE) | .number' | while read -r n; do
+              gh issue close "$n" --comment "The pinned Arkenfox/Betterfox user.js are current again."
+            done

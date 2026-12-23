@@ -32,7 +32,7 @@ param(
 )
 
 # Pinned upstream versions (update these deliberately, then refresh the checksums):
-$ArkenfoxCommit = 'fb56d7bb4ed07898c9d94ca7ecc89697dd88cc3c'
+$ArkenfoxCommit = '06914fb7d2d4904f078995005b65745ec9861bfc'
 $ArkenfoxSha256 = 'E4AB33C6914899175CF7035E0E57A2D7F08AC887D8F957F1199E7E49BBE7E33E'
 $BetterfoxCommit = '067172a4b0dc90e78e5b8b94d9abfe6430c6a7be'
 $BetterfoxSha256 = '38A971C7B15225987BAF26DD98B884BFB114531B4F6A8F2E0E281FB0352D5240'
