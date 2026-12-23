@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="799" height="579" viewBox="0 0 799 579" font-family="Consolas, Cascadia Mono, Courier New, monospace" font-size="12.5">
+  <title>firefox-debloat -Preview output</title>
+  <rect width="100%" height="100%" rx="8" fill="#0d1117"/>
+  <rect width="100%" height="34" rx="8" fill="#161b22"/>
+  <rect y="26" width="100%" height="8" fill="#161b22"/>
+  <circle cx="18" cy="17" r="6" fill="#ff5f56"/><circle cx="38" cy="17" r="6" fill="#ffbd2e"/><circle cx="58" cy="17" r="6" fill="#27c93f"/>
+  <text x="400" y="21" fill="#8b949e" text-anchor="middle">PowerShell - firefox-debloat -Preview</text>
+  <text x="18" y="58" fill="#7ee787" xml:space="preserve">==&gt; Preview: policies at C:\Program Files\Mozilla Firefox\distribution\policies.json</text>
+  <text x="18" y="77" xml:space="preserve"><tspan fill="#7ee787">[safe]</tspan><tspan fill="#c9d1d9">  add     DisableTelemetry                        Turn off telemetry</tspan></text>
+  <text x="18" y="96" xml:space="preserve"><tspan fill="#7ee787">[safe]</tspan><tspan fill="#c9d1d9">  add     DisableFirefoxStudies                   Turn off studies and experiments</tspan></text>
+  <text x="18" y="115" xml:space="preserve"><tspan fill="#7ee787">[safe]</tspan><tspan fill="#c9d1d9">  add     DontCheckDefaultBrowser                 Stop asking to be the default browser</tspan></text>
+  <text x="18" y="134" xml:space="preserve"><tspan fill="#e3b341">[medium]</tspan><tspan fill="#c9d1d9">  add     DisableAccounts                         Turn off Firefox Account and Sync</tspan></text>
+  <text x="18" y="153" xml:space="preserve"><tspan fill="#e3b341">[medium]</tspan><tspan fill="#c9d1d9">  add     PasswordManagerEnabled                  Turn off the built-in password manager</tspan></text>
+  <text x="18" y="172" xml:space="preserve"><tspan fill="#7ee787">[safe]</tspan><tspan fill="#c9d1d9">  add     OfferToSaveLogins                       Stop offering to save logins</tspan></text>
+  <text x="18" y="191" xml:space="preserve"><tspan fill="#e3b341">[medium]</tspan><tspan fill="#c9d1d9">  add     AutofillAddressEnabled                  Turn off address autofill</tspan></text>
+  <text x="18" y="210" xml:space="preserve"><tspan fill="#e3b341">[medium]</tspan><tspan fill="#c9d1d9">  add     AutofillCreditCardEnabled               Turn off credit card autofill</tspan></text>
+  <text x="18" y="229" xml:space="preserve"><tspan fill="#7ee787">[safe]</tspan><tspan fill="#c9d1d9">  add     FirefoxHome                             Remove sponsored content and stories from the new tab</tspan></text>
+  <text x="18" y="248" xml:space="preserve"><tspan fill="#7ee787">[safe]</tspan><tspan fill="#c9d1d9">  add     FirefoxSuggest                          Turn off Firefox Suggest</tspan></text>
+  <text x="18" y="267" xml:space="preserve"><tspan fill="#7ee787">[safe]</tspan><tspan fill="#c9d1d9">  add     UserMessaging                           Remove Mozilla messages and recommendations</tspan></text>
+  <text x="18" y="286" xml:space="preserve"><tspan fill="#e3b341">[medium]</tspan><tspan fill="#c9d1d9">  add     AIControls                              Block AI features</tspan></text>
+  <text x="18" y="305" xml:space="preserve"><tspan fill="#e3b341">[medium]</tspan><tspan fill="#c9d1d9">  add     SearchEngines                           Set Brave Search as the default engine</tspan></text>
+  <text x="18" y="324" xml:space="preserve"><tspan fill="#e3b341">[medium]</tspan><tspan fill="#c9d1d9">  add     ExtensionSettings                       Auto-install the curated extension set</tspan></text>
+  <text x="18" y="343" xml:space="preserve"><tspan fill="#7ee787">[safe]</tspan><tspan fill="#c9d1d9">  add     Preferences                             Apply individual preferences</tspan></text>
+  <text x="18" y="362" xml:space="preserve"><tspan fill="#7ee787">[safe]</tspan><tspan fill="#c9d1d9">  add     DisableDefaultBrowserAgent              Turn off the Windows default browser agent</tspan></text>
+  <text x="18" y="400" fill="#8b949e" xml:space="preserve">Nothing was written. Run without -Preview to apply.</text>
+  <text x="18" y="438" fill="#7ee787" xml:space="preserve">==&gt; Preview: 61 preferences in 1 profile(s)</text>
+  <text x="18" y="457" fill="#79c0ff" xml:space="preserve">  C:\Users\you\AppData\Roaming\Mozilla\Firefox\Profiles\abcd1234.default-release</text>
+  <text x="18" y="476" fill="#c9d1d9" xml:space="preserve">    added:   61 preference(s)</text>
+  <text x="18" y="495" fill="#c9d1d9" xml:space="preserve">    removed: 0 preference(s)</text>
+  <text x="18" y="533" fill="#8b949e" xml:space="preserve">Nothing was written. Run without -Preview to apply.</text>
+  <text x="18" y="552" fill="#7ee787" xml:space="preserve">==&gt; Done. Restart Firefox and check about:policies and about:config.</text>
+</svg>

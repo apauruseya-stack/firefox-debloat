@@ -21,6 +21,8 @@
 <br/>
 `firefox-debloat` + `Arkenfox` + `Betterfox` + your own overrides, stacked in the right order.
 
+<img src="screenshots/preview.svg" alt="Terminal output of firefox-debloat -Preview">
+
 [**Quick start**](#-quick-start) · [**Zen Browser**](#-zen-browser-tested) · [**The layers**](#-the-four-layers) · [**Why this stack**](#-why-this-stack) · [**Revert**](#-undo-everything) · [**Screenshots**](#-screenshots)
 
 </div>
