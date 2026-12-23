@@ -130,3 +130,15 @@ user_pref("dom.payments.request.supported", false);
 // --- Fingerprinting (reduce identifying bits) ---
 // Disables the DNT header: it is rare and itself identifying (Cover Your Tracks).
 user_pref("privacy.donottrackheader.enabled", false);
+
+// --- Convenience ---
+// Keeps you signed in and keeps history, form data and open tabs across restarts.
+// Every preset except strict includes this section. The cache is still cleared on close.
+user_pref("privacy.clearOnShutdown_v2.cookiesAndStorage", false);
+user_pref("privacy.clearOnShutdown_v2.historyFormDataAndDownloads", false);
+user_pref("privacy.clearOnShutdown_v2.browsingHistoryAndDownloads", false);
+user_pref("privacy.clearOnShutdown_v2.formdata", false);
+// Restores the previous session (tabs and windows) on startup.
+user_pref("browser.startup.page", 3);
+// Keeps the session after a crash too.
+user_pref("browser.sessionstore.resume_from_crash", true);

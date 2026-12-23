@@ -78,7 +78,7 @@ The debloat script is **idempotent** and leaves everything outside its managed b
 
 > [!WARNING]
 > **Two things to know before you apply:**
-> 1. **Stay logged in.** Arkenfox clears cookies and site data on close by default. This stack's overrides disable that so you stay signed in. Remove those override lines for the stricter default.
+> 1. **Stay logged in.** The default presets keep cookies, history and open tabs across restarts. Arkenfox alone clears them on close. Use `-Preset strict` if you want them wiped on close.
 > 2. **Some sites may break.** ETP Strict, RFP, CanvasBlocker and disabled prefetch can affect banking, captchas and some web apps. Use the shield icon in the address bar to add per-site exceptions, or turn RFP off in overrides.
 
 ## 🚀 Quick start
@@ -227,7 +227,7 @@ To undo it on Zen, close Zen and run the same debloat command with `-Revert` and
 - 🧩 Auto-installs a curated extension set (see below)
 - 🔑 Turns off built-in password manager, address and card autofill and Web Payments (Proton Pass replaces them)
 - 🧼 Cleans the new tab page and UI annoyances (blank new tab, no Top Sites or sponsored content)
-- 🛡️ Hardens privacy: ETP Strict, HTTPS-only, disk cache off, referer trimming, containers, FPP, optional RFP, sanitizing
+- 🛡️ Hardens privacy: ETP Strict, HTTPS-only, disk cache off, referer trimming, containers, FPP, optional RFP, cache clearing on close (`strict` also clears cookies and history)
 - ⚡ Tunes network, caches, GFX and speculative loading
 - 🔄 Optionally disables Firefox Account / Sync (`-KeepSync` / `--keep-sync` keeps it)
 
@@ -240,7 +240,7 @@ To undo it on Zen, close Zen and run the same debloat command with `-Revert` and
 - ➕ Install extensions outside `ExtensionSettings` (add others manually)
 - 🔓 Disable security features: **Safe Browsing, updates and Remote Settings stay on**
 - 🎭 Go beyond FPP / RFP / CanvasBlocker for fingerprinting (no custom spoofs beyond what Arkenfox provides)
-- 🍪 Touch cookies, history or passwords beyond the sanitize-on-shutdown defaults (which you can disable in overrides)
+- 🍪 Clear cookies, history or passwords unless you use `-Preset strict` (the default presets keep you signed in and keep your tabs)
 - 🏠 Change your homepage (startup page is blank via Arkenfox, new tab is Firefox default unless you add an extension)
 
 </td>
@@ -253,7 +253,6 @@ To undo it on Zen, close Zen and run the same debloat command with `-Revert` and
 |---|---|
 | **uBlock Origin** | content blocking |
 | **Proton Pass** | password manager (replaces Firefox's built-in one) |
-| **Privacy Badger** | tracker learning and blocking |
 | **CanvasBlocker** | per-site canvas / WebGL / audio randomization |
 | **TWP (Translate Web Pages)** | translation |
 | **PopUpOFF** | popup and overlay control |
@@ -323,6 +322,8 @@ How it compares with **stock Firefox** and **LibreWolf**:
 | See what a preset does | `-ListPresets` / `--list-presets` |
 | Check what would change, without writing | `-Preview` / `--preview` |
 | Keep Firefox Sync | `-KeepSync` / `--keep-sync` |
+| Stay signed in and keep history and tabs | Default with every preset except `strict` |
+| Clear cookies, history and form data on close | `-Preset strict` / `--preset strict` |
 | Lock policies (greyed out in the UI) | `-Lock` / `--lock` |
 | Block local translation too | `-BlockTranslations` / `--block-translations` |
 | Tweak Arkenfox | Edit prefs in its `user.js` (look for `[SETUP-*]` tags). RFP is off by default; enable it in overrides |
@@ -339,10 +340,10 @@ A preset is a named subset of `config/`. List them with `-ListPresets` (Windows)
 
 | Preset | What it does | Risk |
 |---|---|:---:|
-| **quick** | The loudest extras only: telemetry, studies, crash reports, sponsored content and AI features. Keeps your account, Sync, password manager and search engine. | low |
-| **recommended** | Everything in `config/`: telemetry, ads, AI, suggestions and Mozilla messages off, Brave Search default, extensions auto-installed, built-in password manager and Firefox Account/Sync disabled. | low |
-| **strict** | `recommended` plus every policy locked (greyed out in the UI) and local page translation blocked as well. | medium |
-| **keep-sync** | `recommended`, but Firefox Account and Sync stay enabled so bookmarks, passwords and tabs keep syncing. | low |
+| **quick** | The loudest extras only: telemetry, studies, crash reports, sponsored content and AI features. Keeps your account, Sync, password manager, search engine, cookies, history and tabs. | low |
+| **recommended** | Everything in `config/`: telemetry, ads, AI, suggestions and Mozilla messages off, Brave Search default, extensions auto-installed, built-in password manager and Firefox Account/Sync disabled. Keeps you signed in and keeps history and tabs. | low |
+| **strict** | `recommended` plus every policy locked (greyed out in the UI) and local page translation blocked as well. Clears cookies, history and form data on close. | medium |
+| **keep-sync** | `recommended`, but Firefox Account and Sync stay enabled so bookmarks, passwords and tabs keep syncing. Cookies and history are kept too. | low |
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\windows\firefox-debloat.ps1 -Preset quick
@@ -383,7 +384,7 @@ Every run records **what the tool wrote** in a small JSON ledger (next to the po
 > [!WARNING]
 > This stack trades a little privacy for convenience in a few places. Know them before you apply it.
 
-1. **Stay-logged-in vs. privacy.** Arkenfox clears cookies and site data on close. The provided overrides disable that so you stay signed in. Remove those override lines for the stricter default.
+1. **Kept data vs. privacy.** The default presets keep cookies, history, form data and open tabs so you stay signed in and don't lose work (Arkenfox alone clears them on close). Use `-Preset strict` if you want a clean profile at every close.
 2. **RFP is optional.** Enabling it forces GMT timezone, prefers the light theme and rounds window size. It can break canvas-heavy or timezone-sensitive sites.
 3. **Speculative loading is re-enabled** for speed, which is a minor privacy trade-off.
 4. **Disk cache stays off** for privacy. Enable it in overrides for faster repeat loads.
@@ -418,7 +419,7 @@ Then restore your profile's `user.js` from the backup the merge script created (
 <details>
 <summary><b>Will this break my logins?</b></summary>
 
-By default, Arkenfox clears cookies and site data on close. This stack's overrides disable that, so you stay signed in. If you prefer the stricter default, remove those override lines. Either way, your saved passwords are untouched, and Proton Pass is auto-installed as an alternative.
+By default the presets keep cookies, history and open tabs, so you stay signed in across restarts. `-Preset strict` clears them on close if you prefer that. Either way, your saved passwords are untouched, and Proton Pass is auto-installed as an alternative.
 
 </details>
 
@@ -438,7 +439,7 @@ Arkenfox is a `user.js` template you copy over your profile. This stack:
 
 - Adds **firefox-debloat** (official enterprise policies + a managed, idempotent block) for the things Arkenfox can't reach via prefs.
 - Adds **Betterfox** performance and annoyance tuning.
-- Auto-installs a curated extension set (uBlock Origin, Proton Pass, Privacy Badger, TWP, PopUpOFF, Popup Blocker, CanvasBlocker).
+- Auto-installs a curated extension set (uBlock Origin, Proton Pass, TWP, PopUpOFF, Popup Blocker, CanvasBlocker).
 - Sets Brave Search as default and disables Firefox's password manager / autofill.
 - Keeps everything in **managed blocks** so re-running is safe and reverting is one command.
 - Pins and verifies the Arkenfox / Betterfox downloads.
@@ -520,7 +521,6 @@ Every preference and policy applied by this stack, listed so the CI consistency 
 - `ExtensionSettings`
 - `ExtensionSettings.78272b6fa58f4a1abaac99321d503a20@proton.me`
 - `ExtensionSettings.CanvasBlocker@kkapsner.de`
-- `ExtensionSettings.jid1-MnnxcxisBPnSXQ@jetpack`
 - `ExtensionSettings.uBlock0@raymondhill.net`
 - `ExtensionSettings.{036a55b4-5e72-4d05-a06c-cba2dfcc134a}`
 - `ExtensionSettings.{154cddeb-4c8b-4627-a478-c7e5b427ffdf}`
@@ -569,7 +569,9 @@ Every preference and policy applied by this stack, listed so the CI consistency 
 - `browser.newtabpage.activity-stream.showSponsoredTopSites`
 - `browser.newtabpage.activity-stream.telemetry`
 - `browser.preferences.moreFromMozilla`
+- `browser.sessionstore.resume_from_crash`
 - `browser.shell.checkDefaultBrowser`
+- `browser.startup.page`
 - `browser.tabs.crashReporting.sendReport`
 - `browser.urlbar.suggest.quicksuggest.nonsponsored`
 - `browser.urlbar.suggest.quicksuggest.sponsored`
@@ -585,6 +587,10 @@ Every preference and policy applied by this stack, listed so the CI consistency 
 - `extensions.getAddons.showPane`
 - `extensions.htmlaboutaddons.recommendations.enabled`
 - `identity.fxaccounts.enabled`
+- `privacy.clearOnShutdown_v2.browsingHistoryAndDownloads`
+- `privacy.clearOnShutdown_v2.cookiesAndStorage`
+- `privacy.clearOnShutdown_v2.formdata`
+- `privacy.clearOnShutdown_v2.historyFormDataAndDownloads`
 - `privacy.donottrackheader.enabled`
 - `signon.autofillForms`
 - `signon.rememberSignons`

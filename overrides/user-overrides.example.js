@@ -9,13 +9,8 @@
  */
 
 /* ---------- Stay logged in ---------- */
-// Do not clear cookies/site data on close (keeps you signed in).
-user_pref("privacy.clearOnShutdown_v2.cookiesAndStorage", false);
-// Keep browsing history and form data across sessions.
-user_pref("privacy.clearOnShutdown_v2.browsingHistoryAndDownloads", false);
-user_pref("privacy.clearOnShutdown_v2.formdata", false);
-user_pref("privacy.clearOnShutdown_v2.historyFormDataAndDownloads", false);
-// Cache still cleared on close (frees disk, low privacy risk).
+// Already handled by the "Convenience" section in config/user.js (applied by every
+// preset except strict). Use -Preset strict if you want cookies and history cleared.
 
 /* ---------- Anti-fingerprinting ---------- */
 // RFP: strong anti-fingerprinting. May force GMT timezone + light theme + window sizing.
