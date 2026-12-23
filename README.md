@@ -140,6 +140,7 @@ powershell -ExecutionPolicy Bypass -File .\windows\firefox-debloat.ps1
 #    Want to keep Sync?        add:  -KeepSync
 #    Want a lighter profile?   add:  -Preset quick
 #    See the presets:          -ListPresets
+#    Not sure? Answer a few questions first:  -Interactive
 
 # 6. Layer Arkenfox + Betterfox on top
 powershell -ExecutionPolicy Bypass -File .\scripts\merge-arkenfox-betterfox.ps1
@@ -184,6 +185,7 @@ cd firefox-debloat
 ./linux/firefox-debloat.sh
 #   --preset quick     a lighter profile
 #   --list-presets     what the presets do
+#   --interactive      ask a few questions first
 #   --keep-sync        keep Firefox Account and Sync
 
 # Layer Arkenfox + Betterfox on top
@@ -345,6 +347,7 @@ How it compares with **stock Firefox** and **LibreWolf**:
 | Change policies or debloat prefs | Edit `config/policies.json` / `config/user.js`, then re-run the script |
 | Use a lighter profile | `-Preset quick` / `--preset quick` (see the presets below) |
 | See what a preset does | `-ListPresets` / `--list-presets` |
+| Not sure what to pick | `-Interactive` / `--interactive` (asks a few questions first) |
 | Check what would change, without writing | `-Preview` / `--preview` |
 | Check that an existing setup matches config/ (exit 1 on drift) | `-Verify` |
 | Keep Firefox Sync | `-KeepSync` / `--keep-sync` |
