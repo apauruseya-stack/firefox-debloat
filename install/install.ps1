@@ -36,12 +36,13 @@ $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
 $Owner = 'apauruseya-stack'
 $Repo = 'firefox-debloat'
-$DefaultVersion = 'v1.1.1'
+$DefaultVersion = 'v1.2.0'
 
 # Pinned releases and their SHA-256 checksums.
 $Releases = @{
     'v1.1.0' = '8be484db3cc3251f2cdd121afe41303633a4ee9b6b50988d1f15a606beb6095b'
     'v1.1.1' = 'aec0cbfe89dcb7c94e8d4259489fc12ac7a564968c76566ec324996247d2ac5b'
+    'v1.2.0' = '3a9be23094f479b0e0bd86db65c7309e9573c5c1959749e60991f7144e50138b'
 }
 
 function Write-Info([string]$Text) { Write-Host "==> $Text" -ForegroundColor Green }
@@ -58,6 +59,7 @@ $expected = $Releases[$version]
 $Assets = @{
     'v1.1.0' = 'firefox-hardened-v1.1.0.zip'
     'v1.1.1' = 'firefox-debloat-v1.1.1.zip'
+    'v1.2.0' = 'firefox-debloat-v1.2.0.zip'
 }
 $asset = if ($Assets.ContainsKey($version)) { $Assets[$version] } else { "firefox-debloat-$version.zip" }
 $url = "https://github.com/$Owner/$Repo/releases/download/$version/$asset"
