@@ -5,7 +5,8 @@
 .DESCRIPTION
     Downloads a pinned release of firefox-debloat, verifies its SHA-256 checksum, unpacks it to
     a temporary folder, runs the Windows script and deletes the temporary folder. Nothing is
-    installed permanently.
+    installed permanently. The temporary folder is kept if something fails, or when
+    FIREFOX_DEBLOAT_NO_LAUNCH is set, so it can be inspected.
 
     Usage:
       irm https://raw.githubusercontent.com/apauruseya-stack/firefox-debloat/main/install/install.ps1 | iex
@@ -65,6 +66,8 @@ $url = "https://github.com/$Owner/$Repo/releases/download/$version/$asset"
 $temp = Join-Path ([IO.Path]::GetTempPath()) ("firefox-debloat-" + [Guid]::NewGuid().ToString('N').Substring(0, 8))
 New-Item -ItemType Directory -Path $temp -Force | Out-Null
 $zip = Join-Path $temp $asset
+$ok = $false
+$keepTemp = $false
 
 try {
     Write-Info "Downloading $version..."
@@ -86,7 +89,8 @@ try {
     if ($env:FIREFOX_DEBLOAT_NO_LAUNCH -eq '1') {
         Write-Info "Downloaded and verified. The files are in: $extract"
         Write-Host "   (set FIREFOX_DEBLOAT_NO_LAUNCH to something other than 1 to run the script)"
-        exit 0
+        $keepTemp = $true
+        return
     }
 
     Write-Info "Running windows\firefox-debloat.ps1..."
@@ -98,10 +102,17 @@ try {
         & powershell -NoProfile -ExecutionPolicy Bypass -File $mergeScript
     }
 
-    Write-Info "Done. The temporary files are deleted when this window closes."
+    Write-Info "Done."
+    $ok = $true
 }
 finally {
-    # The files stay until the window closes, so the user can look at them.
-    Write-Host ''
-    Write-Host "Temporary folder: $temp" -ForegroundColor DarkGray
+    if ($ok -and -not $keepTemp) {
+        Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue
+        Write-Host 'Temporary files removed.' -ForegroundColor DarkGray
+    }
+    else {
+        # Kept on failure or when only downloading, so the user can look at them.
+        Write-Host ''
+        Write-Host "Temporary folder kept: $temp" -ForegroundColor DarkGray
+    }
 }
