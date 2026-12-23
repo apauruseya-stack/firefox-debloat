@@ -208,6 +208,8 @@ try {
     Copy-Item $Pol (Join-Path $Work 'prev.json')
     $u1 = Join-Path $P1 'user.js'; $prefs1 = Join-Path $P1 'prefs.js'
     Write-File $u1 "user_pref(`"my.pref`", true);`n"
+    # Revert resets the block's own prefs to default by design, so the fixture pref must not be one.
+    Write-File $prefs1 "user_pref(`"my.own.pref`", 1);`n"
     Copy-Item $u1 (Join-Path $Work 'prev.js'); Copy-Item $prefs1 (Join-Path $Work 'prev-prefs.js')
     Invoke-Debloat @('-BlockTranslations') | Out-Null
     # Simulates Firefox copying the user.js values into prefs.js.
@@ -317,6 +319,9 @@ try {
     $uj = Read-File (Join-Path $script:P1 'user.js')
     Assert-True 'quick keeps the telemetry section' ($uj.Contains('// --- Telemetry ---'))
     Assert-True 'quick drops the account pref' (-not $uj.Contains('identity.fxaccounts.enabled'))
+    Assert-True 'quick keeps the Convenience section' ($uj.Contains('// --- Convenience ---'))
+    Assert-True 'quick keeps cookies across restarts' ($uj.Contains('privacy.clearOnShutdown_v2.cookiesAndStorage'))
+    Assert-True 'quick restores the session' ($uj.Contains('browser.startup.page", 3'))
     Clear-Env
 
     Initialize-Env
@@ -324,6 +329,11 @@ try {
     $doc = Read-Json $script:Pol
     Assert-True 'strict locks the policies' ($doc.policies.FirefoxHome.Locked -eq $true)
     Assert-True 'strict blocks the translation' ($doc.policies.AIControls.Translations.Value -eq 'blocked')
+    Assert-True 'strict installs the curated extensions' (Test-HasProp $doc.policies.ExtensionSettings 'uBlock0@raymondhill.net')
+    Assert-True 'Privacy Badger is not installed' (-not (Test-HasProp $doc.policies.ExtensionSettings 'jid1-MnnxcxisBPnSXQ@jetpack'))
+    $uj = Read-File (Join-Path $script:P1 'user.js')
+    Assert-True 'strict drops the Convenience section' (-not $uj.Contains('// --- Convenience ---'))
+    Assert-True 'strict clears cookies on close' (-not $uj.Contains('privacy.clearOnShutdown_v2.cookiesAndStorage'))
     Clear-Env
 
     Initialize-Env

@@ -68,7 +68,7 @@
     "ExtensionSettings": {
       "risk": "medium",
       "title": "Auto-install the curated extension set",
-      "what": "uBlock Origin, Proton Pass, Privacy Badger, TWP, PopUpOFF, Popup Blocker and CanvasBlocker are installed and cannot be removed by accident."
+      "what": "uBlock Origin, Proton Pass, TWP, PopUpOFF, Popup Blocker and CanvasBlocker are installed and cannot be removed by accident."
     },
     "Preferences": {
       "risk": "safe",

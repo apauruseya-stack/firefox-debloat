@@ -2,7 +2,7 @@
   "presets": {
     "quick": {
       "title": "Quick Debloat",
-      "summary": "Turns off the loudest extras only: telemetry, studies, crash reports, sponsored content and AI features. Keeps your account, Sync, password manager and search engine.",
+      "summary": "Turns off the loudest extras only: telemetry, studies, crash reports, sponsored content and AI features. Keeps your account, Sync, password manager, search engine, cookies, history and tabs.",
       "risk": "low",
       "policies": [
         "DisableTelemetry",
@@ -17,28 +17,30 @@
         "Studies",
         "Crash reports",
         "Ads and sponsored content",
-        "AI"
+        "AI",
+        "Convenience"
       ]
     },
     "recommended": {
       "title": "Recommended",
-      "summary": "Everything in config/: telemetry, ads, AI, suggestions and Mozilla messages off, Brave Search as default, curated extensions auto-installed, built-in password manager and Firefox Account/Sync disabled.",
+      "summary": "Everything in config/: telemetry, ads, AI, suggestions and Mozilla messages off, Brave Search as default, curated extensions auto-installed, built-in password manager and Firefox Account/Sync disabled. Cookies, history and tabs are kept across restarts.",
       "risk": "low",
       "policies": "*",
       "sections": "*"
     },
     "strict": {
       "title": "Strict",
-      "summary": "Recommended plus every policy locked (greyed out in the UI) and local page translation blocked as well.",
+      "summary": "Recommended plus every policy locked (greyed out in the UI) and local page translation blocked as well. Cookies, history and form data are cleared on close.",
       "risk": "medium",
       "policies": "*",
       "sections": "*",
+      "sections_exclude": ["Convenience"],
       "lock": true,
       "block_translations": true
     },
     "keep-sync": {
       "title": "Keep Sync",
-      "summary": "Recommended, but Firefox Account and Sync stay enabled so bookmarks, passwords and tabs keep syncing. Everything else is off.",
+      "summary": "Recommended, but Firefox Account and Sync stay enabled so bookmarks, passwords and tabs keep syncing. Everything else is off, and cookies and history are kept.",
       "risk": "low",
       "policies": "*",
       "sections": "*",

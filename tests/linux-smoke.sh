@@ -146,6 +146,8 @@ mkdir -p "$FIREFOX_POLICY_DIR"
 printf '{"policies":{"DisableAppUpdate":true}}\n' > "$(POL)"
 cp "$(POL)" "$WORK/prev.json"
 printf 'user_pref("my.pref", true);\n' > "$P1/user.js"
+# Revert resets the block's own prefs to default by design, so the fixture pref must not be one.
+printf 'user_pref("my.own.pref", 1);\n' > "$P1/prefs.js"
 cp "$P1/user.js" "$WORK/prev.js"
 cp "$P1/prefs.js" "$WORK/prev-prefs.js"
 run --block-translations
@@ -184,11 +186,17 @@ check 'quick drops the password manager policy' jqp '.policies | has("PasswordMa
 check 'quick keeps the account policy out' jqp '.policies | has("DisableAccounts") | not'
 check 'quick keeps only the wanted sections' grep -q '// --- Telemetry ---' "$P1/user.js"
 check 'quick drops the account section' lacks "$P1/user.js" 'identity.fxaccounts.enabled'
+check 'quick keeps the Convenience section' grep -q '// --- Convenience ---' "$P1/user.js"
+check 'quick keeps cookies across restarts' grep -q 'clearOnShutdown_v2.cookiesAndStorage' "$P1/user.js"
 teardown
 setup
 run --preset strict
 check 'strict locks the policies' jqp '[.. | objects | select(has("Locked")) | .Locked] | all'
 check 'strict blocks the translation' jqp '.policies.AIControls.Translations.Value == "blocked"'
+check 'strict installs the curated extensions' jqp '.policies.ExtensionSettings | has("uBlock0@raymondhill.net")'
+check 'Privacy Badger is not installed' jqp '.policies.ExtensionSettings | has("jid1-MnnxcxisBPnSXQ@jetpack") | not'
+check 'strict drops the Convenience section' lacks "$P1/user.js" '// --- Convenience ---'
+check 'strict clears cookies on close' lacks "$P1/user.js" clearOnShutdown_v2.cookiesAndStorage
 teardown
 setup
 run --preset keep-sync

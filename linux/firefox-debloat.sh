@@ -154,20 +154,29 @@ preset_sections() {
   jqr -r --arg p "$PRESET" '.presets[$p].sections // "*" | if type == "array" then .[] else . end' "$CONFIG_PRESETS"
 }
 
+# The list of user.js sections a preset leaves out, one per line.
+preset_sections_exclude() {
+  [[ -n "$PRESET" ]] || return 0
+  jqr -r --arg p "$PRESET" '.presets[$p].sections_exclude // [] | if type == "array" then .[] else . end' "$CONFIG_PRESETS"
+}
+
 # Keeps only the wanted sections of config/user.js. The text before the first section is kept.
 filter_sections() {
   local want_list="$1"
-  awk -v want="$want_list" '
+  local skip_list="${2:-}"
+  awk -v want="$want_list" -v skip="$skip_list" '
     BEGIN {
       n = split(want, parts, "\n")
       for (i = 1; i <= n; i++) if (parts[i] != "") keep[parts[i]] = 1
       all = (parts[1] == "*")
+      m = split(skip, sparts, "\n")
+      for (i = 1; i <= m; i++) if (sparts[i] != "") skipit[sparts[i]] = 1
     }
     /^[[:space:]]*\/\/ --- .* ---[[:space:]]*$/ {
       name = $0
       sub(/^[[:space:]]*\/\/ --- /, "", name)
       sub(/ ---[[:space:]]*$/, "", name)
-      keepit = all ? 1 : (name in keep)
+      keepit = (all ? 1 : (name in keep)) && !(name in skipit)
       if (keepit) print
       next
     }
@@ -259,7 +268,7 @@ userjs_block() {
   # Strips CRLF (in case the file was edited on Windows), keeps only the wanted sections and,
   # with --keep-sync, drops the account pref.
   local body
-  body="$(sed 's/\r$//' -- "$CONFIG_USERJS" | filter_sections "$(preset_sections)")"
+  body="$(sed 's/\r$//' -- "$CONFIG_USERJS" | filter_sections "$(preset_sections)" "$(preset_sections_exclude)")"
   if (( KEEP_SYNC )); then
     body="$(printf '%s\n' "$body" | sed '/^[[:space:]]*user_pref("identity\.fxaccounts\.enabled",/d')"
   fi

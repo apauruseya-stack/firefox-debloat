@@ -329,13 +329,16 @@ function Resolve-Preset {
 }
 
 # Keeps only the wanted sections of config/user.js. The text before the first section is kept.
-function Select-UserJsSections([string[]]$Lines, $Include) {
-    if ($null -eq $Include -or $Include -eq '*') { return $Lines }
+# $Include may be '*' (everything); $Exclude always wins over it.
+function Select-UserJsSections([string[]]$Lines, $Include, $Exclude) {
+    $all = ($null -eq $Include -or $Include -eq '*')
     $out = @()
     $keep = $true
     foreach ($line in $Lines) {
         if ($line -match $SectionPattern) {
-            $keep = @($Include) -contains $Matches[1]
+            $name = $Matches[1]
+            $keep = ($all -or (@($Include) -contains $name)) -and
+                    -not ($null -ne $Exclude -and (@($Exclude) -contains $name))
         }
         if ($keep) { $out += $line }
     }
@@ -442,7 +445,12 @@ function Get-UserJsBlock {
     $preset = Resolve-Preset
     if ($null -ne $preset) {
         $sections = $preset.PSObject.Properties['sections']
-        if ($null -ne $sections) { $config = Select-UserJsSections $config $sections.Value }
+        $exclude = $preset.PSObject.Properties['sections_exclude']
+        if ($null -ne $sections -or $null -ne $exclude) {
+            $include = if ($null -ne $sections) { $sections.Value } else { '*' }
+            $skip = if ($null -ne $exclude) { $exclude.Value } else { $null }
+            $config = Select-UserJsSections $config $include $skip
+        }
     }
     if ($KeepSync) {
         $config = @($config | Where-Object { $_ -notmatch '^\s*user_pref\("identity\.fxaccounts\.enabled",' })
