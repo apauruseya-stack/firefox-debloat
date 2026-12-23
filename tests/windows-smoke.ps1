@@ -208,6 +208,8 @@ try {
     Copy-Item $Pol (Join-Path $Work 'prev.json')
     $u1 = Join-Path $P1 'user.js'; $prefs1 = Join-Path $P1 'prefs.js'
     Write-File $u1 "user_pref(`"my.pref`", true);`n"
+    # Revert resets the block's own prefs to default by design, so the fixture pref must not be one.
+    Write-File $prefs1 "user_pref(`"my.own.pref`", 1);`n"
     Copy-Item $u1 (Join-Path $Work 'prev.js'); Copy-Item $prefs1 (Join-Path $Work 'prev-prefs.js')
     Invoke-Debloat @('-BlockTranslations') | Out-Null
     # Simulates Firefox copying the user.js values into prefs.js.

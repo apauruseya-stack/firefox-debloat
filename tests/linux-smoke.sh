@@ -146,6 +146,8 @@ mkdir -p "$FIREFOX_POLICY_DIR"
 printf '{"policies":{"DisableAppUpdate":true}}\n' > "$(POL)"
 cp "$(POL)" "$WORK/prev.json"
 printf 'user_pref("my.pref", true);\n' > "$P1/user.js"
+# Revert resets the block's own prefs to default by design, so the fixture pref must not be one.
+printf 'user_pref("my.own.pref", 1);\n' > "$P1/prefs.js"
 cp "$P1/user.js" "$WORK/prev.js"
 cp "$P1/prefs.js" "$WORK/prev-prefs.js"
 run --block-translations
