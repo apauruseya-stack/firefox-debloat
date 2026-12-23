@@ -1,0 +1,54 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y jq shellcheck
+
+      - name: Lint and test
+        run: |
+          shellcheck linux/*.sh tests/*.sh scripts/*.sh
+          bash tests/linux-smoke.sh
+          bash tests/check-readme.sh
+
+      - name: Build the release asset
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME}"
+          mkdir -p dist
+          git archive --format=zip --prefix=firefox-debloat/ \
+            -o "dist/firefox-debloat-${version}.zip" HEAD -- \
+            .gitattributes .gitignore config linux overrides screenshots scripts windows \
+            README.md LICENSE CONTRIBUTING.md SECURITY.md
+          sha256sum "dist/firefox-debloat-${version}.zip" > dist/SHA256SUMS
+          cat dist/SHA256SUMS
+
+      - name: Check the installer pins this release
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME}"
+          hash=$(sha256sum "dist/firefox-debloat-${version}.zip" | cut -d' ' -f1)
+          grep -q "\$DefaultVersion = '${version}'" install/install.ps1 \
+            || { echo "::error::install/install.ps1 does not default to ${version}"; exit 1; }
+          grep -q "'${version}' = '${hash}'" install/install.ps1 \
+            || { echo "::error::install/install.ps1 has no checksum for ${version}, or it is stale (built asset: ${hash})"; exit 1; }
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME}"
+          gh release create "$version" \
+            "dist/firefox-debloat-${version}.zip" dist/SHA256SUMS \
+            --title "$version" --generate-notes

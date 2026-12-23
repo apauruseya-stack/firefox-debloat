@@ -1,0 +1,31 @@
+name: Feature request
+description: An idea for a pref, policy, preset or workflow.
+title: "[feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you would like
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Config (pref or policy)
+        - Presets
+        - Windows script
+        - Linux script
+        - Merge script (Arkenfox/Betterfox)
+        - Docs
+        - Other
+    validations:
+      required: true

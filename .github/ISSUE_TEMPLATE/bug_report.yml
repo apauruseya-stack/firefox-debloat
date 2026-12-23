@@ -1,0 +1,56 @@
+name: Bug report
+description: Something went wrong while previewing, applying or reverting.
+title: "[bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Redact personal paths or data before pasting output.
+        Security problems belong in SECURITY.md, not here.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: The command you ran and its output.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - Linux
+        - macOS
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: firefox
+    attributes:
+      label: Firefox version
+      description: From about:support (or the Zen version if you use Zen).
+    validations:
+      required: true
+  - type: input
+    id: flags
+    attributes:
+      label: Preset or flags
+      description: For example -Preset quick, -KeepSync or --preset strict.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before posting
+      options:
+        - label: I searched the open issues.
+          required: true
+        - label: Firefox was closed when I ran the script.
+          required: false
