@@ -1,10 +1,10 @@
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=12,20,24&height=220&section=header&text=firefox-debloat&fontSize=60&fontColor=ffffff&fontAlignY=38&desc=Privacy%20%C2%B7%20Speed%20%C2%B7%20Zero%20Bloat%20%E2%80%94%20on%20the%20official%20Firefox&descSize=18&descAlignY=60&animation=fadeIn" alt="firefox-debloat banner" width="100%"/>
+<h1>firefox-debloat</h1>
 
-<a href="https://github.com/apauruseya-stack/firefox-debloat">
-  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=22&pause=1200&color=FF7139&center=true&vCenter=true&width=720&lines=Telemetry+%E2%86%92+gone.;Ads+%26+AI+bloat+%E2%86%92+gone.;Fingerprinting+%E2%86%92+fought+back.;Official+Firefox+binary.+No+fork.;Every+change+is+reversible." alt="Typing animation" />
-</a>
+**Privacy · Speed · Zero Bloat** - on the official Firefox
+
+<sub>Telemetry gone. Ads and AI bloat gone. Fingerprinting fought back. Official Firefox binary, no fork. Every change is reversible.</sub>
 
 <br/>
 
@@ -88,7 +88,7 @@ The debloat script is **idempotent** and leaves everything outside its managed b
 | | Windows | Linux |
 |---|---|---|
 | **Interpreter** | Windows PowerShell 5.1+ (built in) or PowerShell 7+ | Bash 4+ |
-| **Dependencies** | none | `jq` |
+| **Dependencies** | none | `jq`, `curl` and coreutils (`sha256sum`) |
 | **Privileges** | UAC prompt only for the policies step | `sudo` only for `policies.json` |
 | **Firefox** | installed and opened once (so a profile exists) | same |
 
@@ -105,6 +105,16 @@ debloat + Arkenfox + Betterfox):
 
 ```powershell
 irm https://raw.githubusercontent.com/apauruseya-stack/firefox-debloat/main/install/install.ps1 | iex
+```
+
+The installer honors two environment variables, and Windows script options can be passed through a script block:
+
+```powershell
+$env:FIREFOX_DEBLOAT_VERSION = 'v1.1.0'   # pin a release instead of the default
+$env:FIREFOX_DEBLOAT_NO_LAUNCH = '1'       # download and verify only, run nothing
+
+# pass options to the Windows script
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/apauruseya-stack/firefox-debloat/main/install/install.ps1))) -Preset strict
 ```
 
 **Or from the source** (full control, easier to read first):
@@ -392,7 +402,7 @@ Every run records **what the tool wrote** in a small JSON ledger (next to the po
 6. **Extensions are force-installed** via policy. To change the list, edit `ExtensionSettings` in `config/policies.json` and re-run. To disable auto-install entirely, remove that block.
 7. **CanvasBlocker + RFP** can run together. CanvasBlocker's FAQ confirms RFP can stay on, and its default mode is "fake" (per-site randomization).
 8. **Brave Search preferences** ("Anonymous local results", "Discussions", "Anonymous usage metrics") are Brave settings, not Firefox settings. After your first search, open Brave Search's gear icon → Preferences and turn them off. The choice persists in a cookie for this profile.
-9. **Profile data is never committed.** `.gitignore` excludes `prefs.js`, backups and `user-overrides.js`. Don't commit real profile files.
+9. **Profile data is never committed.** `.gitignore` excludes `prefs.js`, backups and `overrides/user-overrides.js`. Don't commit real profile files.
 
 ---
 
@@ -428,7 +438,7 @@ By default the presets keep cookies, history and open tabs, so you stay signed i
 
 - **Firefox ESR:** yes, with caveats. Arkenfox recommends not using its updater on ESR and manually applying overrides. Some policies (like `AIControls`) need newer versions; on older versions they show up as errors in `about:policies`, but the `user.js` prefs still apply. See the firefox-debloat Firefox-version table.
 - **Developer Edition / Nightly:** should work, but these change fast. Policies and prefs may be added or renamed. Test and adjust.
-- **Firefox 152+ is recommended** for `AIControls` and `DisableAccounts`.
+- See [Requirements](#-requirements) for the recommended Firefox version.
 
 </details>
 
@@ -506,7 +516,7 @@ Remove or comment out the two `privacy.resistFingerprinting*` lines in your over
 <details>
 <summary><b>Auto-checked against <code>config/</code> by CI</b></summary>
 
-Every preference and policy applied by this stack, listed so the CI consistency check passes. See the upstream firefox-debloat README for the human-readable settings reference.
+Every preference and policy applied by this stack, listed so the CI consistency check passes. See the [upstream firefox-debloat README](https://github.com/henriquesebastiao/firefox-debloat) for the human-readable settings reference.
 
 - `AIControls`
 - `AIControls.Default`
@@ -608,6 +618,12 @@ Every preference and policy applied by this stack, listed so the CI consistency 
 - `toolkit.telemetry.updatePing.enabled`
 
 </details>
+
+---
+
+## 🤝 Contributing
+
+Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first. For security problems, follow [SECURITY.md](SECURITY.md) instead of opening a public issue.
 
 ---
 
