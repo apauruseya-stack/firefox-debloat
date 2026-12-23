@@ -51,6 +51,10 @@
     Shows what would change (every policy with its risk label) and writes nothing. Never asks
     for elevation.
 
+.PARAMETER Interactive
+    Asks a few questions first (preset, lock, translations, Sync, preview) and then runs with
+    your answers.
+
 .PARAMETER ListPresets
     Lists the available presets and exits.
 
@@ -90,6 +94,7 @@ param(
     [switch]$Help,
     [string]$Preset,
     [switch]$Preview,
+    [switch]$Interactive,
     [switch]$ListPresets,
     [Parameter(DontShow)][string]$RegistryPath,
     [Parameter(DontShow)][string]$LogPath
@@ -1248,6 +1253,54 @@ function Invoke-RegistryRevert([string]$KeyPath) {
     }
 }
 
+# Asks the setup questions and returns the answers as a hashtable.
+function Invoke-InteractiveSetup {
+    Write-Host '=== firefox-debloat: interactive setup ===' -ForegroundColor Cyan
+
+    $names = @()
+    if (Test-Path -LiteralPath $ConfigPresets -PathType Leaf) {
+        try { $names = @((Read-JsonFile $ConfigPresets).presets.PSObject.Properties.Name) } catch { $names = @() }
+    }
+    if ($names) { Write-Host "Presets: $($names -join ', ')" }
+    $default = if ($Preset -and $Preset -in $names) { $Preset } elseif ('recommended' -in $names) { 'recommended' } else { $names | Select-Object -First 1 }
+
+    $answer = Read-Host "Preset [$default]"
+    $chosen = if ("$answer".Trim()) { "$answer".Trim() } else { $default }
+    while ($names -and $chosen -notin $names) {
+        Write-Host "Unknown preset '$chosen'. Choose one of: $($names -join ', ')." -ForegroundColor Yellow
+        $answer = Read-Host "Preset [$default]"
+        $chosen = if ("$answer".Trim()) { "$answer".Trim() } else { $default }
+    }
+
+    function Ask-YesNo([string]$Text, [bool]$DefaultYes) {
+        $hint = if ($DefaultYes) { '[Y/n]' } else { '[y/N]' }
+        $a = Read-Host "$Text $hint"
+        if (-not "$a".Trim()) { return $DefaultYes }
+        return "$a".Trim() -match '^[Yy]'
+    }
+
+    $lock = Ask-YesNo 'Lock the policies (cannot be changed in the UI)?' $Lock.IsPresent
+    $translations = Ask-YesNo 'Block local translation?' $BlockTranslations.IsPresent
+    $keepSync = Ask-YesNo 'Keep Firefox Account and Sync?' $KeepSync.IsPresent
+    $preview = Ask-YesNo 'Preview first (writes nothing)?' $true
+
+    $yes = { param($b) if ($b) { 'yes' } else { 'no' } }
+    Write-Host ''
+    Write-Host "Summary: preset $chosen, lock $(& $yes $lock), block translations $(& $yes $translations), keep Sync $(& $yes $keepSync), preview $(& $yes $preview)" -ForegroundColor Cyan
+    if (-not (Ask-YesNo 'Proceed?' $true)) {
+        Write-Step 'Nothing was done.'
+        exit 0
+    }
+
+    return @{
+        Preset            = $chosen
+        Lock              = [switch]$lock
+        BlockTranslations = [switch]$translations
+        KeepSync          = [switch]$keepSync
+        Preview           = [switch]$preview
+    }
+}
+
 # ---------------------------------------------------------------------------------------------
 # main
 # ---------------------------------------------------------------------------------------------
@@ -1271,6 +1324,15 @@ try {
         if (-not (Test-JsonObject $check.policies)) { throw 'no policies object' }
     } catch {
         Exit-WithError "$ConfigPolicies is invalid (it must be JSON with a `"policies`" object)."
+    }
+
+    if ($Interactive -and -not $Revert) {
+        $answers = Invoke-InteractiveSetup
+        $Preset = $answers.Preset
+        $Lock = $answers.Lock
+        $BlockTranslations = $answers.BlockTranslations
+        $KeepSync = $answers.KeepSync
+        $Preview = $answers.Preview
     }
 
     $doUser = -not $SystemOnly

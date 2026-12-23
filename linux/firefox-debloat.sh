@@ -22,6 +22,7 @@
 #   ./firefox-debloat.sh --preset NAME         apply a preset (quick, recommended, strict, keep-sync)
 #   ./firefox-debloat.sh --list-presets        list the presets and exit
 #   ./firefox-debloat.sh --preview             show what would change and write nothing
+#   ./firefox-debloat.sh --interactive         ask a few questions first, then run
 #
 # Requires: jq.
 # On the first run, the existing policies.json is saved as policies.json.debloat-orig. Every run
@@ -56,6 +57,7 @@ KEEP_SYNC=0
 REVERT=0
 PRESET=""
 PREVIEW=0
+INTERACTIVE=0
 
 usage() { awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; }
 
@@ -68,6 +70,7 @@ while (( $# )); do
     --keep-sync)          KEEP_SYNC=1 ;;
     --revert)             REVERT=1 ;;
     --preview)            PREVIEW=1 ;;
+    --interactive)        INTERACTIVE=1 ;;
     --list-presets)       LIST_PRESETS=1 ;;
     --preset)
       PRESET="${2:-}"
@@ -541,6 +544,66 @@ revert_system() {
   printf '%s\n' "$newledger" | as_root tee "$SYSTEM_LEDGER" >/dev/null 2>&1 || true
 }
 
+# Asks a few questions and sets the options from the answers.
+interactive_setup() {
+  printf '=== firefox-debloat: interactive setup ===\n'
+  local names answer default hint lock_yn tr_yn sync_yn prev_yn
+  names="$(jq -r '.presets | keys | join(", ")' "$CONFIG_PRESETS" 2>/dev/null)" || names=""
+  if [[ -n "$names" ]]; then printf 'Presets: %s\n' "$names"; fi
+  default="${PRESET:-recommended}"
+  printf 'Preset [%s]: ' "$default"
+  read -r answer || answer=""
+  PRESET="${answer:-$default}"
+  resolve_preset
+
+  hint='y/N'
+  [[ "$LOCKED" == "true" ]] && hint='Y/n'
+  printf 'Lock the policies (cannot be changed in the UI)? [%s]: ' "$hint"
+  read -r answer || answer=""
+  case "$answer" in
+    [Yy]*) LOCKED=true ;;
+    [Nn]*) LOCKED=false ;;
+  esac
+
+  hint='y/N'
+  (( BLOCK_TRANSLATIONS )) && hint='Y/n'
+  printf 'Block local translation? [%s]: ' "$hint"
+  read -r answer || answer=""
+  case "$answer" in
+    [Yy]*) BLOCK_TRANSLATIONS=1 ;;
+    [Nn]*) BLOCK_TRANSLATIONS=0 ;;
+  esac
+
+  hint='y/N'
+  (( KEEP_SYNC )) && hint='Y/n'
+  printf 'Keep Firefox Account and Sync? [%s]: ' "$hint"
+  read -r answer || answer=""
+  case "$answer" in
+    [Yy]*) KEEP_SYNC=1 ;;
+    [Nn]*) KEEP_SYNC=0 ;;
+  esac
+
+  printf 'Preview first (writes nothing)? [Y/n]: '
+  read -r answer || answer=""
+  case "$answer" in
+    [Nn]*) PREVIEW=0 ;;
+    *) PREVIEW=1 ;;
+  esac
+
+  lock_yn="$([[ "$LOCKED" == "true" ]] && echo yes || echo no)"
+  tr_yn="$((( BLOCK_TRANSLATIONS )) && echo yes || echo no)"
+  sync_yn="$((( KEEP_SYNC )) && echo yes || echo no)"
+  prev_yn="$((( PREVIEW )) && echo yes || echo no)"
+  printf 'Summary: preset %s, lock %s, block translations %s, keep Sync %s, preview %s\n' \
+    "$PRESET" "$lock_yn" "$tr_yn" "$sync_yn" "$prev_yn"
+
+  printf 'Proceed? [Y/n]: '
+  read -r answer || answer=""
+  case "$answer" in
+    [Nn]*) info 'Nothing was done.'; exit 0 ;;
+  esac
+}
+
 # ---------------------------------------------------------------------------------------------
 # main
 # ---------------------------------------------------------------------------------------------
@@ -549,7 +612,11 @@ if [[ "${LIST_PRESETS:-0}" == "1" ]]; then
   exit 0
 fi
 
-resolve_preset
+if (( INTERACTIVE )) && (( ! REVERT )); then
+  interactive_setup
+else
+  resolve_preset
+fi
 
 if (( DO_USER )) && [[ $EUID -eq 0 ]]; then
   die "Run as your regular user: the script only asks for sudo when writing policies.json."
