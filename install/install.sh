@@ -83,7 +83,14 @@ fi
 printf '   checksum OK\n'
 
 unzip -q "$temp/$asset" -d "$temp/app"
-root="$temp/app/$(ls "$temp/app" | head -n 1)"
+root=
+for dir in "$temp"/app/*/; do
+  root=${dir%/}
+  break
+done
+if [ -z "$root" ] || [ ! -d "$root" ]; then
+  die "Unexpected archive layout in $temp/app."
+fi
 
 if [ "${FIREFOX_DEBLOAT_NO_LAUNCH:-}" = '1' ]; then
   keep=1
