@@ -591,9 +591,9 @@ interactive_setup() {
   esac
 
   lock_yn="$([[ "$LOCKED" == "true" ]] && echo yes || echo no)"
-  tr_yn="$((( BLOCK_TRANSLATIONS )) && echo yes || echo no)"
-  sync_yn="$((( KEEP_SYNC )) && echo yes || echo no)"
-  prev_yn="$((( PREVIEW )) && echo yes || echo no)"
+  tr_yn="$( (( BLOCK_TRANSLATIONS )) && echo yes || echo no)"
+  sync_yn="$( (( KEEP_SYNC )) && echo yes || echo no)"
+  prev_yn="$( (( PREVIEW )) && echo yes || echo no)"
   printf 'Summary: preset %s, lock %s, block translations %s, keep Sync %s, preview %s\n' \
     "$PRESET" "$lock_yn" "$tr_yn" "$sync_yn" "$prev_yn"
 
